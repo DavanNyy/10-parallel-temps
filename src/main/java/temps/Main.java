@@ -74,7 +74,49 @@ public class Main {
             String secondCity, int secondChecked, int secondTotal, double secondAverage) {
         // TODO: build the two-line frame described in the readme and above.
         // An empty bar (checked == 0) is not the same as a 0 °C average.
-        return "";
+        int firstFilled = firstChecked == 0 ? 0 : temperatureBarLength(firstAverage);
+        int secondFilled = secondChecked == 0 ? 0 : temperatureBarLength(secondAverage);
+
+        String firstBar = "#".repeat(firstFilled)
+                + "-".repeat(BAR_WIDTH - firstFilled);
+
+        String secondBar = "#".repeat(secondFilled)
+                + "-".repeat(BAR_WIDTH - secondFilled);
+
+        int firstPercent = firstTotal == 0 ? 0 : firstChecked * 100 / firstTotal;
+        int secondPercent = secondTotal == 0 ? 0 : secondChecked * 100 / secondTotal;
+
+        String firstRows;
+        if (firstChecked >= 1_000_000) {
+            firstRows = String.format(java.util.Locale.ROOT,
+                    "%.1fM", firstChecked / 1_000_000.0);
+        } else if (firstChecked >= 1_000) {
+            firstRows = (firstChecked / 1000) + "k";
+        } else {
+            firstRows = String.valueOf(firstChecked);
+        }
+
+        String secondRows;
+        if (secondChecked >= 1_000_000) {
+            secondRows = String.format(java.util.Locale.ROOT,
+                    "%.1fM", secondChecked / 1_000_000.0);
+        } else if (secondChecked >= 1_000) {
+            secondRows = (secondChecked / 1000) + "k";
+        } else {
+            secondRows = String.valueOf(secondChecked);
+        }
+
+        String firstLine = String.format(
+                java.util.Locale.ROOT,
+                "%-10s |%s| %4.1f°C %4s %3d%%",
+                firstCity, firstBar, firstAverage, firstRows, firstPercent);
+
+        String secondLine = String.format(
+                java.util.Locale.ROOT,
+                "%-10s |%s| %4.1f°C %4s %3d%%",
+                secondCity, secondBar, secondAverage, secondRows, secondPercent);
+
+        return firstLine + "\n" + secondLine;
     }
 
     /**
@@ -157,7 +199,49 @@ public class Main {
          * When both workers have finished, call join() on both. Then read
          * average() and return the final frame from showProgress.
          */
-        return "";
+
+        // Tehdään kaksi temperature workeriam jotka asetetaan omaan lampoyila
+        // lähteesensä ja niille asetetaan sen kaupungin nimi, jota ne kuvaavat
+        // TÄHÄN ENSIN TARVITAAN TEMPERATURE SOURCE JOSTA LUKEE LÄMPÖTILAT
+        TemperatureSource lasPalmasSource = TemperatureData.open(TemperatureData.LAS_PALMAS, feedDelayMillis, rows);
+        TemperatureSource helsinkiSource = TemperatureData.open(TemperatureData.HELSINKI, feedDelayMillis, rows);
+
+        TemperatureWorker lasPalmas = new TemperatureWorker("Las Palmas", lasPalmasSource);
+        TemperatureWorker helsinki = new TemperatureWorker("Helsinki", helsinkiSource);
+        lasPalmas.start();
+        helsinki.start();
+
+        boolean firstFrame = true;
+
+        // Säikeille
+        while (lasPalmas.isAlive() || helsinki.isAlive()) {
+            draw(showProgress(
+                    lasPalmas.getCity(), lasPalmas.checked,
+                    lasPalmasSource.size(), lasPalmas.runningAverage,
+                    helsinki.getCity(), helsinki.checked,
+                    helsinkiSource.size(), helsinki.runningAverage), firstFrame);
+            firstFrame = false;
+            Thread.sleep(redrawDelayMillis);
+        }
+        lasPalmas.join();
+        helsinki.join();
+        String finalFrame = showProgress(
+                lasPalmas.getCity(), lasPalmas.checked, lasPalmasSource.size(), lasPalmas.average(),
+                helsinki.getCity(), helsinki.checked, helsinkiSource.size(), helsinki.average());
+        draw(finalFrame, firstFrame);
+        return finalFrame;
+    }
+
+    public static void draw(String frame, boolean firstFrame) {
+        StringBuilder out = new StringBuilder();
+        if (!firstFrame) {
+            out.append("\033[2A\r");
+        }
+        for (String line : frame.split("\n")) {
+            out.append(line).append("\033[K\n");
+        }
+        System.out.println(out);
+        System.out.flush();
     }
 
     /**

@@ -74,5 +74,16 @@ public class TemperatureWorker extends Thread {
          * Add each reading to sum, publish runningAverage = sum / seen, then
          * set checked = seen. Do not print and do not call Thread.sleep.
          */
+        while(true) {
+            OptionalDouble reading = source.next();
+            if (reading.isEmpty()) {
+                break;
+            }
+            sum += reading.getAsDouble();
+            int seen = checked + 1;
+            //Keskiarvon laskeminen
+            runningAverage = sum / seen;
+            checked = seen;
+        }
     }
 }

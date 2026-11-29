@@ -31,4 +31,6 @@ public interface TemperatureSource {
      * @return the number of readings, not counting the end of the source
      */
     int size();
+
+    void start();
 }
