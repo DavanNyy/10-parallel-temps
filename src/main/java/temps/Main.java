@@ -108,12 +108,12 @@ public class Main {
 
         String firstLine = String.format(
                 java.util.Locale.ROOT,
-                "%-10s |%s| %4.1f°C %4s %3d%%",
+                "%-10s |%s|%5.1f°C %4s %3d%%",
                 firstCity, firstBar, firstAverage, firstRows, firstPercent);
 
         String secondLine = String.format(
                 java.util.Locale.ROOT,
-                "%-10s |%s| %4.1f°C %4s %3d%%",
+                "%-10s |%s|%5.1f°C %4s %3d%%",
                 secondCity, secondBar, secondAverage, secondRows, secondPercent);
 
         return firstLine + "\n" + secondLine;
