@@ -64,7 +64,7 @@ public class TemperatureWorker extends Thread {
      */
     public double average() {
         // TODO: return runningAverage. It is 0 until the first reading is folded in.
-        return 0;
+        return runningAverage;
     }
 
     @Override
